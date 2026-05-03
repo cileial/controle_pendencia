@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputTitle = document.getElementById('pendency-title');
     const inputDesc = document.getElementById('pendency-description');
     const modalTitle = document.getElementById('modal-title');
+    const btnSubmit = form.querySelector('button[type="submit"]');
 
     let currentFilter = 'all';
 
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPendencies();
 
     // Event Listeners
-    btnNewPendency.addEventListener('click', openModal);
+    btnNewPendency.addEventListener('click', () => openModal());
     btnCloseModal.addEventListener('click', closeModal);
     btnCancelModal.addEventListener('click', closeModal);
     
@@ -56,29 +57,41 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeModal() {
         modal.classList.remove('active');
         form.reset();
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Salvar';
     }
 
-    function savePendency() {
+    async function savePendency() {
         const title = inputTitle.value.trim();
         const description = inputDesc.value.trim();
         const id = inputId.value;
 
         if (!title || !description) return;
 
-        PendenciesService.save({
-            id: id || undefined,
-            title,
-            description
-        });
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Salvando...';
 
-        closeModal();
-        renderPendencies();
+        try {
+            await window.PendenciesService.save({
+                id: id || undefined,
+                title,
+                description
+            });
+            closeModal();
+            renderPendencies();
+        } catch (error) {
+            alert("Erro ao salvar pendência na nuvem.");
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Salvar';
+        }
     }
 
-    function renderPendencies() {
-        let pendencies = PendenciesService.getAll();
+    async function renderPendencies() {
+        grid.innerHTML = '<div class="empty-state"><h3>Carregando...</h3></div>';
+
+        let pendencies = await window.PendenciesService.getAll();
         
-        // Apply filter
+        // Apply filter locally
         if (currentFilter !== 'all') {
             pendencies = pendencies.filter(p => p.status === currentFilter);
         }
@@ -117,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card-desc">${escapeHTML(pendency.description)}</div>
                 <div class="card-footer">
                     <span class="status-badge ${pendency.status}">
-                        ${pendency.status === 'pending' ? 'Pendente' : 'Concluída'}
+                        ${isCompleted ? 'Concluída' : 'Pendente'}
                     </span>
                     <button class="btn btn-secondary toggle-status-btn" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
                         ${isCompleted ? 'Desmarcar' : 'Concluir'}
@@ -127,15 +140,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Add event listeners to buttons
             card.querySelector('.edit-btn').addEventListener('click', () => openModal(pendency));
-            card.querySelector('.delete-btn').addEventListener('click', () => {
+            
+            card.querySelector('.delete-btn').addEventListener('click', async (e) => {
                 if (confirm('Tem certeza que deseja excluir esta pendência?')) {
-                    PendenciesService.delete(pendency.id);
-                    renderPendencies();
+                    const btn = e.currentTarget;
+                    btn.style.opacity = '0.5';
+                    try {
+                        await window.PendenciesService.delete(pendency.id);
+                        renderPendencies();
+                    } catch(err) {
+                        alert("Erro ao deletar");
+                        btn.style.opacity = '1';
+                    }
                 }
             });
-            card.querySelector('.toggle-status-btn').addEventListener('click', () => {
-                PendenciesService.toggleStatus(pendency.id);
-                renderPendencies();
+            
+            card.querySelector('.toggle-status-btn').addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                btn.textContent = '...';
+                try {
+                    await window.PendenciesService.toggleStatus(pendency.id, pendency.status);
+                    renderPendencies();
+                } catch(err) {
+                    alert("Erro ao atualizar status");
+                    btn.disabled = false;
+                    btn.textContent = isCompleted ? 'Desmarcar' : 'Concluir';
+                }
             });
 
             grid.appendChild(card);
@@ -144,6 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Helper to prevent XSS
     function escapeHTML(str) {
+        if (!str) return '';
         const div = document.createElement('div');
         div.textContent = str;
         return div.innerHTML;

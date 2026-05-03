@@ -1,54 +1,80 @@
-const STORAGE_KEY = '@pendencies:data';
+// Firebase Configuration
+const firebaseConfig = {
+    apiKey: "AIzaSyBT1FHsUbJLf2UoTQjp7jjjfTCbMcgRRLs",
+    authDomain: "controle-pendencias-ab20e.firebaseapp.com",
+    projectId: "controle-pendencias-ab20e",
+    storageBucket: "controle-pendencias-ab20e.firebasestorage.app",
+    messagingSenderId: "753018235270",
+    appId: "1:753018235270:web:a9d50b32affffcc702e407",
+    measurementId: "G-1WNTYS3B8N"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const collectionRef = db.collection('pendencies');
 
 window.PendenciesService = {
-    getAll: () => {
+    getAll: async () => {
         try {
-            const data = localStorage.getItem(STORAGE_KEY);
-            return data ? JSON.parse(data) : [];
+            const snapshot = await collectionRef.orderBy('createdAt', 'desc').get();
+            const pendencies = [];
+            snapshot.forEach(doc => {
+                pendencies.push({ id: doc.id, ...doc.data() });
+            });
+            return pendencies;
         } catch (error) {
-            console.error('Error reading from localStorage', error);
+            console.error("Error getting pendencies:", error);
             return [];
         }
     },
 
-    save: (pendency) => {
-        const pendencies = PendenciesService.getAll();
-        
-        if (pendency.id) {
-            // Update
-            const index = pendencies.findIndex(p => p.id === pendency.id);
-            if (index !== -1) {
-                pendencies[index] = { ...pendencies[index], ...pendency, updatedAt: new Date().toISOString() };
+    save: async (pendency) => {
+        try {
+            if (pendency.id) {
+                // Update
+                const docRef = collectionRef.doc(pendency.id);
+                // Remove id from the payload to avoid storing it redundantly inside the document
+                const { id, ...updateData } = pendency;
+                await docRef.update({
+                    ...updateData,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } else {
+                // Create
+                await collectionRef.add({
+                    title: pendency.title,
+                    description: pendency.description,
+                    status: 'pending',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
             }
-        } else {
-            // Create
-            const newPendency = {
-                ...pendency,
-                id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
-                status: 'pending',
-                createdAt: new Date().toISOString()
-            };
-            pendencies.unshift(newPendency); // Add to the beginning
+        } catch (error) {
+            console.error("Error saving pendency:", error);
+            throw error;
         }
-
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pendencies));
     },
 
-    delete: (id) => {
-        const pendencies = PendenciesService.getAll();
-        const filtered = pendencies.filter(p => p.id !== id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    delete: async (id) => {
+        try {
+            await collectionRef.doc(id).delete();
+        } catch (error) {
+            console.error("Error deleting pendency:", error);
+            throw error;
+        }
     },
 
-    toggleStatus: (id) => {
-        const pendencies = PendenciesService.getAll();
-        const index = pendencies.findIndex(p => p.id === id);
-        
-        if (index !== -1) {
-            const currentStatus = pendencies[index].status;
-            pendencies[index].status = currentStatus === 'pending' ? 'completed' : 'pending';
-            pendencies[index].updatedAt = new Date().toISOString();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(pendencies));
+    toggleStatus: async (id, currentStatus) => {
+        try {
+            const newStatus = currentStatus === 'pending' ? 'completed' : 'pending';
+            await collectionRef.doc(id).update({
+                status: newStatus,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        } catch (error) {
+            console.error("Error toggling status:", error);
+            throw error;
         }
     }
 };
