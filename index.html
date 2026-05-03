@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Pendências</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content">
+                <h1>Pendências</h1>
+                <p>Gerencie suas tarefas de qualquer lugar.</p>
+            </div>
+            <button id="btn-new-pendency" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Nova Pendência
+            </button>
+        </header>
+
+        <main class="main-content">
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">Todas</button>
+                <button class="filter-btn" data-filter="pending">Pendentes</button>
+                <button class="filter-btn" data-filter="completed">Concluídas</button>
+            </div>
+
+            <div class="pendency-grid" id="pendency-grid">
+                <!-- Pendency items will be dynamically injected here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for New/Edit Pendency -->
+    <div class="modal-overlay" id="pendency-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modal-title">Nova Pendência</h2>
+                <button class="btn-icon" id="btn-close-modal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="pendency-form">
+                <input type="hidden" id="pendency-id">
+                <div class="form-group">
+                    <label for="pendency-title">Título</label>
+                    <input type="text" id="pendency-title" required placeholder="Ex: Revisar relatório mensal">
+                </div>
+                <div class="form-group">
+                    <label for="pendency-description">Descrição</label>
+                    <textarea id="pendency-description" rows="4" required placeholder="Detalhes da pendência..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/pendenciesService.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
